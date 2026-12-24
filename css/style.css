@@ -1,15 +1,34 @@
 :root {
-  --color-bg: #fdf8f2;
-  --color-surface: #ffffff;
-  --color-text: #2b2b2b;
-  --color-muted: #6b6b6b;
-  --color-primary: #b23a48;
-  --color-primary-contrast: #ffffff;
-  --color-border: #e7ded4;
-  --radius: 12px;
+  /* Vietnamese palette — light (default) */
+  --color-bg: #FAF6EE;
+  --color-surface: #FFFFFF;
+  --color-text: #1A1A1A;
+  --color-muted: #6E6254;
+  --color-primary: #C9A227;
+  --color-primary-contrast: #1A1A1A;
+  --color-accent: #A31F24;
+  --color-success: #2E7D5B;
+  --color-border: #E5DCC8;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  --radius: 12px;
   --space: 1rem;
   --max-width: 720px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121212;
+    --color-surface: #1E1B18;
+    --color-text: #F2EBDC;
+    --color-muted: #9B9288;
+    --color-primary: #E5C158;
+    --color-primary-contrast: #121212;
+    --color-accent: #E85D5D;
+    --color-success: #5FA88A;
+    --color-border: #3A332A;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -43,6 +62,7 @@ html, body {
 .nav-link.is-active {
   background: var(--color-primary);
   color: var(--color-primary-contrast);
+  font-weight: 600;
 }
 
 /* Page container */
@@ -158,6 +178,7 @@ html, body {
   background: var(--color-primary);
   color: var(--color-primary-contrast);
   border-color: var(--color-primary);
+  font-weight: 600;
 }
 .btn-secondary {
   background: var(--color-surface);
@@ -171,12 +192,16 @@ html, body {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Feedback */
 .feedback {
-  color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 600;
   min-height: 1.5rem;
+  color: var(--color-muted);
 }
+.feedback-success { color: var(--color-success); }
+.feedback-removed { color: var(--color-accent); }
 
 /* Search */
 .search-wrap { margin-bottom: var(--space); }
@@ -186,8 +211,11 @@ html, body {
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
   border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-size: 1rem;
 }
+.search-input::placeholder { color: var(--color-muted); }
 
 /* Favorites list */
 .favorites-list {
