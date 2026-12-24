@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎄 Mommy's Christmas Gift</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-title">🎄 Mommy's Christmas Gift</h1>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html" class="nav-link is-active" aria-current="page">Today</a>
+      <a href="favorites.html" class="nav-link">Favorites</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section id="current-message" class="card" aria-live="polite">
+      <p class="loading">Loading today's recipe…</p>
+    </section>
+
+    <div class="card-actions">
+      <button id="favorite-toggle" class="btn btn-primary" type="button">
+        Add to Favorites
+      </button>
+      <span id="favorite-feedback" class="feedback" aria-live="polite"></span>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Made with love · Christmas 2026</p>
+  </footer>
+
+  <script src="js/storage.js" defer></script>
+  <script src="js/message-service.js" defer></script>
+  <script src="js/home.js" defer></script>
+</body>
+</html>
