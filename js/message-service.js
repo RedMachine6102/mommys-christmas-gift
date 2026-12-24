@@ -33,11 +33,26 @@
     return normalize(data);
   }
 
+  function isValidMessage(m) {
+    return (
+      m &&
+      typeof m === 'object' &&
+      typeof m.id === 'string' &&
+      typeof m.title === 'string' &&
+      m.type === 'recipe' &&
+      Array.isArray(m.ingredients)
+    );
+  }
+
   async function getTodaysMessage() {
     const cached = window.GiftStorage.getCurrentMessage();
     const now = Date.now();
 
-    if (cached && now - cached.fetchedAt < ONE_DAY) {
+    if (
+      cached &&
+      isValidMessage(cached.message) &&
+      now - cached.fetchedAt < ONE_DAY
+    ) {
       return { message: cached.message, fetchedAt: cached.fetchedAt };
     }
 
