@@ -17,4 +17,4 @@ with favorites saved locally in the browser.
 ## Deploy
 Push to `main`. GitHub Pages serves from the repo root.
 
-Live at: https://<username>.github.io/mommys-christmas-gift/
+Live at: https://redmachine6102.github.io/mommys-christmas-gift/
