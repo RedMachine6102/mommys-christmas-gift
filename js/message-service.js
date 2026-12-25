@@ -1,6 +1,6 @@
 (function () {
   const API_URL = 'https://www.themealdb.com/api/json/v1/1/random.php';
-  const CENTRAL_TZ = 'America/Chicago'; // for fixed CST (UTC-6), see note below
+  const CENTRAL_TZ = 'America/Chicago';
   const DAILY_COUNT = 3;
 
   function normalize(raw) {
@@ -35,11 +35,9 @@
   }
 
   async function fetchDailyMessages() {
-    const results = await Promise.allSettled([
-      fetchNewMessage(),
-      fetchNewMessage(),
-      fetchNewMessage(),
-    ]);
+    const results = await Promise.allSettled(
+      Array.from({ length: DAILY_COUNT }, () => fetchNewMessage())
+    );
     const seen = new Set();
     const messages = [];
     for (const r of results) {
@@ -58,7 +56,7 @@
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).format(date); // "YYYY-MM-DD"
+    }).format(date);
   }
 
   function centralWallToUtcMs(year, month, day, hour = 0, minute = 0, second = 0) {

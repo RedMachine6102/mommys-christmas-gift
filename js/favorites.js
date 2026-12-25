@@ -58,9 +58,12 @@
         <h3 class="favorite-title">${escapeHtml(fav.title)}</h3>
         <p class="favorite-meta">${meta}</p>
         <p class="favorite-body">${escapeHtml(previewText(fav))}</p>
-        <button class="btn btn-secondary favorite-remove" type="button" data-id="${escapeHtml(
-          fav.id
-        )}">Remove</button>
+        <button
+          class="btn btn-secondary favorite-remove"
+          type="button"
+          data-id="${escapeHtml(fav.id)}"
+          aria-label="Remove ${escapeHtml(fav.title)} from favorites"
+        >Remove</button>
       `;
       listEl.appendChild(li);
     });
