@@ -1,8 +1,7 @@
 (function () {
   const KEYS = {
     FAVORITES: 'recipe:favorites',
-    CURRENT_MESSAGE: 'recipe:currentMessage',
-    CURRENT_MESSAGE_AT: 'recipe:currentMessageAt',
+    DAILY: 'recipe:daily',
   };
 
   function readJSON(key, fallback) {
@@ -50,16 +49,12 @@
       return this.getFavorites().some((m) => m.id === id);
     },
 
-    getCurrentMessage() {
-      const message = readJSON(KEYS.CURRENT_MESSAGE, null);
-      const fetchedAt = readJSON(KEYS.CURRENT_MESSAGE_AT, 0);
-      if (!message) return null;
-      return { message, fetchedAt };
+    getDaily() {
+      return readJSON(KEYS.DAILY, null);
     },
 
-    setCurrentMessage(message, fetchedAt) {
-      writeJSON(KEYS.CURRENT_MESSAGE, message);
-      writeJSON(KEYS.CURRENT_MESSAGE_AT, fetchedAt);
+    setDaily(daily) {
+      writeJSON(KEYS.DAILY, daily);
     },
   };
 })();

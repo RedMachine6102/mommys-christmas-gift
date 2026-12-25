@@ -73,6 +73,12 @@ html, body {
 }
 .page-heading { margin: 0 0 var(--space); font-size: 1.4rem; }
 
+/* Messages container (multiple daily cards) */
+.messages {
+  display: grid;
+  gap: var(--space);
+}
+
 /* Card */
 .card {
   background: var(--color-surface);

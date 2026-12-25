@@ -1,10 +1,7 @@
 (function () {
-  const card = document.getElementById('current-message');
-  const toggleBtn = document.getElementById('favorite-toggle');
-  const feedback = document.getElementById('favorite-feedback');
+  const container = document.getElementById('messages');
 
-  let currentMessage = null;
-  let feedbackTimer = null;
+  let messages = [];
 
   function escapeHtml(str) {
     return String(str)
@@ -37,7 +34,7 @@
     return `<h3>Instructions</h3><ol class="instructions">${items}</ol>`;
   }
 
-  function renderMessage(message) {
+  function renderCard(message) {
     const metaParts = [message.category, message.area, message.source].filter(Boolean);
     const meta = metaParts.map(escapeHtml).join(' · ');
     const image = message.image
@@ -45,65 +42,64 @@
           message.title
         )}" loading="lazy" />`
       : '';
-
-    card.innerHTML = `
-      <p class="message-type">Recipe</p>
-      ${image}
-      <h2 class="recipe-title">${escapeHtml(message.title)}</h2>
-      <p class="message-meta">${meta}</p>
-      ${renderIngredients(message.ingredients)}
-      ${renderInstructions(message.instructions)}
+    const isFav = window.GiftStorage.isFavorite(message.id);
+    return `
+      <article class="card" data-id="${escapeHtml(message.id)}">
+        <p class="message-type">Recipe</p>
+        ${image}
+        <h2 class="recipe-title">${escapeHtml(message.title)}</h2>
+        <p class="message-meta">${meta}</p>
+        ${renderIngredients(message.ingredients)}
+        ${renderInstructions(message.instructions)}
+        <div class="card-actions">
+          <button
+            class="btn favorite-toggle ${isFav ? 'btn-secondary' : 'btn-primary'}"
+            type="button"
+            data-id="${escapeHtml(message.id)}"
+          >${isFav ? 'Remove from Favorites' : 'Add to Favorites'}</button>
+        </div>
+      </article>
     `;
   }
 
-  function updateToggleButton() {
-    if (!currentMessage) return;
-    const fav = window.GiftStorage.isFavorite(currentMessage.id);
-    toggleBtn.textContent = fav ? 'Remove from Favorites' : 'Add to Favorites';
-    toggleBtn.classList.toggle('btn-primary', !fav);
-    toggleBtn.classList.toggle('btn-secondary', fav);
+  function renderAll() {
+    container.innerHTML = messages.map(renderCard).join('');
   }
 
-  function showFeedback(text, kind) {
-    feedback.textContent = text;
-    feedback.classList.remove('feedback-success', 'feedback-removed');
-    if (kind === 'success') feedback.classList.add('feedback-success');
-    if (kind === 'removed') feedback.classList.add('feedback-removed');
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
-      feedback.textContent = '';
-      feedback.classList.remove('feedback-success', 'feedback-removed');
-    }, 2000);
-  }
+  container.addEventListener('click', (e) => {
+    const btn = e.target.closest('.favorite-toggle');
+    if (!btn) return;
+    const id = btn.dataset.id;
 
-  toggleBtn.addEventListener('click', () => {
-    if (!currentMessage) return;
-
-    if (window.GiftStorage.isFavorite(currentMessage.id)) {
-      window.GiftStorage.removeFavorite(currentMessage.id);
-      updateToggleButton();
-      showFeedback('Removed', 'removed');
+    if (window.GiftStorage.isFavorite(id)) {
+      window.GiftStorage.removeFavorite(id);
     } else {
-      window.GiftStorage.addFavorite(currentMessage);
-      updateToggleButton();
-      showFeedback(
-        window.GiftStorage.isFavorite(currentMessage.id) ? 'Saved!' : 'Could not save',
-        'success'
-      );
+      const message = messages.find((m) => m.id === id);
+      if (message) window.GiftStorage.addFavorite(message);
     }
+
+    const isFav = window.GiftStorage.isFavorite(id);
+    btn.textContent = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+    btn.classList.toggle('btn-primary', !isFav);
+    btn.classList.toggle('btn-secondary', isFav);
   });
 
   async function init() {
     try {
-      const { message, fetchedAt } = await window.GiftMessages.getTodaysMessage();
-      currentMessage = message;
-      renderMessage(message);
-      updateToggleButton();
+      messages = await window.GiftMessages.getDailyMessages();
+      renderAll();
 
-      const remaining = Math.max(1000, window.GiftMessages.msUntilRefresh(fetchedAt));
+      const remaining = window.GiftMessages.msUntilNextRefresh();
+      const refreshAt = Date.now() + remaining;
       setTimeout(() => window.location.reload(), remaining);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() >= refreshAt) {
+          window.location.reload();
+        }
+      });
     } catch (err) {
-      card.innerHTML = `<p class="loading">Couldn't load today's recipe. Try refreshing.</p>`;
+      container.innerHTML = `<p class="loading">Couldn't load today's recipes. Try refreshing.</p>`;
       console.error(err);
     }
   }

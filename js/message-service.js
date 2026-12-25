@@ -1,6 +1,7 @@
 (function () {
-  const ONE_DAY = 24 * 60 * 60 * 1000;
   const API_URL = 'https://www.themealdb.com/api/json/v1/1/random.php';
+  const CENTRAL_TZ = 'America/Chicago'; // for fixed CST (UTC-6), see note below
+  const DAILY_COUNT = 3;
 
   function normalize(raw) {
     const meal = raw && raw.meals && raw.meals[0];
@@ -33,6 +34,65 @@
     return normalize(data);
   }
 
+  async function fetchDailyMessages() {
+    const results = await Promise.allSettled([
+      fetchNewMessage(),
+      fetchNewMessage(),
+      fetchNewMessage(),
+    ]);
+    const seen = new Set();
+    const messages = [];
+    for (const r of results) {
+      if (r.status === 'fulfilled' && !seen.has(r.value.id)) {
+        seen.add(r.value.id);
+        messages.push(r.value);
+      }
+    }
+    if (messages.length === 0) throw new Error('No recipes fetched');
+    return messages;
+  }
+
+  function getCentralDayKey(date = new Date()) {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: CENTRAL_TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date); // "YYYY-MM-DD"
+  }
+
+  function centralWallToUtcMs(year, month, day, hour = 0, minute = 0, second = 0) {
+    const guess = Date.UTC(year, month - 1, day, hour, minute, second);
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: CENTRAL_TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    const parts = Object.fromEntries(
+      fmt.formatToParts(new Date(guess)).map((p) => [p.type, p.value])
+    );
+    const shownMs = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    return guess - (shownMs - guess);
+  }
+
+  function nextCentralMidnightUtcMs(now = new Date()) {
+    const todayKey = getCentralDayKey(now);
+    const [y, m, d] = todayKey.split('-').map(Number);
+    return centralWallToUtcMs(y, m, d + 1, 0, 0, 0);
+  }
+
   function isValidMessage(m) {
     return (
       m &&
@@ -44,31 +104,41 @@
     );
   }
 
-  async function getTodaysMessage() {
-    const cached = window.GiftStorage.getCurrentMessage();
-    const now = Date.now();
-
-    if (
-      cached &&
-      isValidMessage(cached.message) &&
-      now - cached.fetchedAt < ONE_DAY
-    ) {
-      return { message: cached.message, fetchedAt: cached.fetchedAt };
-    }
-
-    const message = await fetchNewMessage();
-    window.GiftStorage.setCurrentMessage(message, now);
-    return { message, fetchedAt: now };
+  function isValidDaily(daily) {
+    return (
+      daily &&
+      typeof daily === 'object' &&
+      typeof daily.dayKey === 'string' &&
+      Array.isArray(daily.messages) &&
+      daily.messages.length > 0 &&
+      daily.messages.every(isValidMessage)
+    );
   }
 
-  function msUntilRefresh(fetchedAt) {
-    return Math.max(0, ONE_DAY - (Date.now() - fetchedAt));
+  async function getDailyMessages() {
+    const cached = window.GiftStorage.getDaily();
+    const todayKey = getCentralDayKey();
+
+    if (cached && isValidDaily(cached) && cached.dayKey === todayKey) {
+      return cached.messages;
+    }
+
+    const messages = await fetchDailyMessages();
+    window.GiftStorage.setDaily({
+      dayKey: todayKey,
+      messages,
+      fetchedAt: Date.now(),
+    });
+    return messages;
+  }
+
+  function msUntilNextRefresh() {
+    return Math.max(1000, nextCentralMidnightUtcMs() - Date.now());
   }
 
   window.GiftMessages = {
-    ONE_DAY,
-    getTodaysMessage,
+    getDailyMessages,
     fetchNewMessage,
-    msUntilRefresh,
+    msUntilNextRefresh,
   };
 })();
